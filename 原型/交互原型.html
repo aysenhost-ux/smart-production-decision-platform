@@ -1,0 +1,977 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>智能生产决策平台 - 产品交互原型 V2</title>
+  <style>
+    * { box-sizing: border-box; }
+    :root {
+      --bg: #f4f5f7;
+      --card: #ffffff;
+      --line: #e5e7eb;
+      --ink: #111827;
+      --sub: #6b7280;
+      --dark: #111827;
+      --blue: #2563eb;
+      --green: #059669;
+      --red: #dc2626;
+      --orange: #d97706;
+      --purple: #7c3aed;
+    }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      height: 100vh;
+      overflow: hidden;
+    }
+    button, input, select, textarea { font: inherit; }
+    button {
+      border: 1px solid #d1d5db;
+      background: #fff;
+      border-radius: 8px;
+      padding: 8px 12px;
+      cursor: pointer;
+    }
+    button.primary { background: var(--dark); color: #fff; border-color: var(--dark); }
+    button.blue { background: var(--blue); color: #fff; border-color: var(--blue); }
+    button.text { border: 0; background: transparent; color: var(--blue); padding: 0 4px; }
+    button.ghost { background: #f9fafb; }
+    button:disabled { opacity: .45; cursor: not-allowed; }
+    .app { height: 100vh; display: grid; grid-template-rows: 58px 1fr; }
+    .topbar {
+      background: #fff;
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 20px;
+      gap: 16px;
+      z-index: 5;
+    }
+    .brand { font-size: 18px; font-weight: 800; white-space: nowrap; }
+    .nav { display: flex; align-items: center; gap: 6px; flex: 1; justify-content: center; }
+    .nav button { border: 0; background: transparent; color: #4b5563; }
+    .nav button.active { background: #111827; color: #fff; }
+    .userbar { display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--sub); white-space: nowrap; }
+    main {
+      overflow: auto;
+      padding: 18px;
+      transition: padding-left .22s ease;
+    }
+    body.agent-open main { padding-left: 338px; }
+    .page { display: none; max-width: 1340px; margin: 0 auto; }
+    .page.active { display: block; }
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+    .panel-title {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+    h1, h2, h3, h4 { margin: 0; }
+    h1 { font-size: 24px; }
+    h2 { font-size: 18px; }
+    h3 { font-size: 15px; }
+    h4 { font-size: 14px; }
+    p { margin: 6px 0; color: #4b5563; }
+    .muted { color: var(--sub); font-size: 13px; }
+    .grid { display: grid; gap: 12px; }
+    .cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .cols-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .cols-5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+    .cols-6 { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+    .split { display: grid; grid-template-columns: 1.18fr .82fr; gap: 12px; }
+    .split-even { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .card {
+      background: #fafafa;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 14px;
+      min-height: 92px;
+      cursor: default;
+    }
+    .clickable { cursor: pointer; }
+    .clickable:hover { border-color: #111827; background: #fff; }
+    .metric { font-size: 27px; font-weight: 800; margin: 5px 0 2px; letter-spacing: -.03em; }
+    .tag {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: #eef2ff;
+      color: #3730a3;
+      font-size: 12px;
+      margin-right: 4px;
+      white-space: nowrap;
+    }
+    .tag.ok { background: #dcfce7; color: #166534; }
+    .tag.warn { background: #fef3c7; color: #92400e; }
+    .tag.risk { background: #fee2e2; color: #991b1b; }
+    .tag.gray { background: #f3f4f6; color: #4b5563; }
+    .tag.blue { background: #dbeafe; color: #1d4ed8; }
+    .tag.purple { background: #ede9fe; color: #6d28d9; }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    th, td { border-bottom: 1px solid var(--line); padding: 10px; text-align: left; vertical-align: top; }
+    th { background: #f9fafb; color: #6b7280; font-weight: 600; }
+    tr:last-child td { border-bottom: 0; }
+    .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 12px; }
+    .tabs button.active { background: var(--dark); color: #fff; border-color: var(--dark); }
+    .form-row { display: grid; grid-template-columns: 120px 1fr; align-items: center; gap: 10px; margin: 10px 0; }
+    .form-row input, .form-row select, .form-row textarea {
+      width: 100%;
+      border: 1px solid #d1d5db;
+      border-radius: 8px;
+      padding: 8px;
+      background: #fff;
+    }
+    .bar {
+      min-height: 150px;
+      display: flex;
+      align-items: end;
+      gap: 7px;
+      padding: 12px 10px 30px;
+      border: 1px dashed #d1d5db;
+      border-radius: 12px;
+      background: #fbfbfb;
+      overflow: hidden;
+    }
+    .bar-group { flex: 1; display: flex; gap: 3px; align-items: end; height: 120px; position: relative; }
+    .bar-group i { flex: 1; display: block; border-radius: 4px 4px 0 0; }
+    .bar-group i:nth-child(1) { background: #9ca3af; }
+    .bar-group i:nth-child(2) { background: #cbd5e1; }
+    .bar-group i:nth-child(3) { background: #111827; }
+    .bar-group b { position: absolute; bottom: -24px; left: 50%; transform: translateX(-50%); font-size: 11px; color: #6b7280; font-weight: 400; white-space: nowrap; }
+    .mini-bars { display: grid; gap: 8px; }
+    .mini-row { display: grid; grid-template-columns: 90px 1fr 58px; gap: 8px; align-items: center; font-size: 13px; }
+    .mini-track { height: 8px; border-radius: 999px; background: #e5e7eb; overflow: hidden; }
+    .mini-track span { display: block; height: 100%; background: #111827; border-radius: 999px; }
+    .timeline { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; }
+    .day { border: 1px solid var(--line); border-radius: 10px; background: #fafafa; min-height: 130px; padding: 8px; }
+    .job { margin-top: 6px; padding: 6px; border-radius: 8px; background: #eff6ff; color: #1d4ed8; font-size: 12px; }
+    .job.warn { background: #fef3c7; color: #92400e; }
+    .job.ok { background: #dcfce7; color: #166534; }
+    .stepper { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+    .step { border: 1px solid var(--line); background: #fafafa; border-radius: 10px; padding: 10px; text-align: center; color: #6b7280; font-size: 13px; }
+    .step.done { background: #ecfdf5; color: #065f46; border-color: #a7f3d0; }
+    .step.current { background: #eff6ff; color: #1d4ed8; border-color: #bfdbfe; font-weight: 700; }
+    .logic-box { border: 1px dashed #9ca3af; background: #fafafa; padding: 12px; border-radius: 10px; }
+    .flow-line { display: flex; gap: 8px; flex-wrap: wrap; }
+    .flow-line span { padding: 8px 10px; background: #f9fafb; border: 1px solid var(--line); border-radius: 999px; font-size: 13px; }
+    .agent-panel {
+      position: fixed;
+      top: 72px;
+      left: 12px;
+      bottom: 16px;
+      width: 310px;
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      box-shadow: 0 14px 42px rgba(17, 24, 39, .14);
+      z-index: 10;
+      display: grid;
+      grid-template-rows: auto 1fr auto;
+      transition: transform .22s ease;
+    }
+    body.agent-closed .agent-panel { transform: translateX(-286px); }
+    body.agent-closed main { padding-left: 18px; }
+    .agent-head {
+      padding: 12px;
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      align-items: center;
+    }
+    .agent-toggle {
+      position: absolute;
+      right: -34px;
+      top: 16px;
+      width: 34px;
+      height: 88px;
+      border-radius: 0 12px 12px 0;
+      background: #111827;
+      color: #fff;
+      border: 0;
+      writing-mode: vertical-rl;
+      padding: 8px 6px;
+    }
+    .agent-body { overflow: auto; padding: 12px; }
+    .chat { display: grid; gap: 10px; }
+    .bubble { padding: 10px; border-radius: 12px; background: #f3f4f6; font-size: 13px; }
+    .bubble.user { background: #111827; color: #fff; margin-left: 28px; }
+    .bubble.agent { margin-right: 20px; }
+    .agent-actions { display: grid; gap: 8px; margin-top: 10px; }
+    .agent-actions button { text-align: left; font-size: 13px; }
+    .agent-foot { padding: 12px; border-top: 1px solid var(--line); }
+    .agent-foot textarea { width: 100%; min-height: 72px; resize: none; border: 1px solid #d1d5db; border-radius: 10px; padding: 8px; }
+    .drawer-mask {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(17,24,39,.28);
+      z-index: 20;
+    }
+    .drawer-mask.show { display: block; }
+    .drawer {
+      position: absolute;
+      right: 0;
+      top: 0;
+      width: min(760px, 100%);
+      height: 100%;
+      background: #fff;
+      padding: 20px;
+      overflow: auto;
+      box-shadow: -12px 0 36px rgba(0,0,0,.18);
+    }
+    .modal {
+      position: fixed;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      display: none;
+      width: min(560px, calc(100vw - 32px));
+      background: #fff;
+      border-radius: 16px;
+      padding: 20px;
+      z-index: 30;
+      box-shadow: 0 20px 60px rgba(0,0,0,.25);
+    }
+    .modal.show { display: block; }
+    .toast {
+      position: fixed;
+      right: 20px;
+      bottom: 20px;
+      background: #111827;
+      color: #fff;
+      padding: 12px 14px;
+      border-radius: 10px;
+      display: none;
+      z-index: 40;
+    }
+    .toast.show { display: block; }
+    @media (max-width: 1100px) {
+      body.agent-open main { padding-left: 18px; }
+      .agent-panel { top: 64px; bottom: 10px; }
+      .cols-3, .cols-4, .cols-5, .cols-6, .split, .split-even, .timeline, .stepper { grid-template-columns: 1fr; }
+      .nav { justify-content: flex-start; overflow: auto; }
+      .userbar { display: none; }
+    }
+  </style>
+</head>
+<body class="agent-open">
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">智能生产决策平台</div>
+      <nav class="nav" id="topNav">
+        <button class="active" data-page="dashboard">领导驾驶舱</button>
+        <button data-page="cost">单品成本</button>
+        <button data-page="inventory">库存决策</button>
+        <button data-page="schedule">智能排产</button>
+        <button data-page="energy">能耗优化</button>
+        <button data-page="review">建议落地</button>
+      </nav>
+      <div class="userbar">
+        <span>郑州一厂</span>
+        <span>管理层视角</span>
+        <button class="ghost" data-action="switch-role">切换角色</button>
+      </div>
+    </header>
+
+    <section class="agent-panel" id="agentPanel">
+      <button class="agent-toggle" id="agentToggle">收起</button>
+      <div class="agent-head">
+        <div>
+          <h3>Agent 决策助手</h3>
+          <p class="muted">对话、解释指标、生成建议</p>
+        </div>
+        <span class="tag ok">在线</span>
+      </div>
+      <div class="agent-body">
+        <div class="chat" id="chatBox">
+          <div class="bubble agent">已读取本月经营数据。当前最需要关注：A 产品成本超预算、M1 钢板缺货风险、夜班能耗偏高。</div>
+          <div class="bubble agent">可以让我解释某个指标，或直接生成“降本方案 / 补货方案 / 排产方案”。</div>
+        </div>
+        <div class="agent-actions">
+          <button data-agent-quick="解释 A 产品成本超预算原因">解释 A 产品成本超预算</button>
+          <button data-agent-quick="生成 M1 钢板补货建议">生成 M1 钢板补货建议</button>
+          <button data-agent-quick="对比经验排产和智能排产">对比经验排产和智能排产</button>
+        </div>
+      </div>
+      <div class="agent-foot">
+        <textarea id="agentInput" placeholder="输入问题，例如：为什么库存资金占比偏高？"></textarea>
+        <button class="primary" id="askAgent" style="width:100%;margin-top:8px;">发送</button>
+      </div>
+    </section>
+
+    <main>
+      <section class="page active" id="dashboard">
+        <div class="panel">
+          <div class="panel-title">
+            <div>
+              <h1>经营指标</h1>
+              <p>把成本、库存、人效、能耗、质量、设备和交付放在同一张经营视图中，帮助管理层快速定位浪费点。</p>
+            </div>
+            <div>
+              <button data-action="dashboard-settings">指标配置</button>
+              <button class="primary" data-action="generate-daily">生成经营简报</button>
+            </div>
+          </div>
+          <div class="grid cols-6">
+            <div class="card clickable" data-jump="cost"><span class="tag ok">成本</span><div class="metric">80%</div><p>降本目标达成率</p><p class="muted">目标 100%，差额 38 万</p></div>
+            <div class="card clickable" data-jump="schedule"><span class="tag ok">交付</span><div class="metric">90%</div><p>交付达成率</p><p class="muted">2 个订单有延期风险</p></div>
+            <div class="card clickable" data-jump="inventory"><span class="tag warn">库存</span><div class="metric">25%</div><p>库存资金占比</p><p class="muted">高于目标 5 个点</p></div>
+            <div class="card clickable" data-jump="energy"><span class="tag warn">能耗</span><div class="metric">58/G</div><p>单位能耗成本</p><p class="muted">较上月 +6.8%</p></div>
+            <div class="card clickable" data-action="quality-detail"><span class="tag risk">质量</span><div class="metric">3.2%</div><p>返工损失率</p><p class="muted">C 工序异常</p></div>
+            <div class="card clickable" data-action="device-detail"><span class="tag warn">设备</span><div class="metric">76%</div><p>OEE 设备效率</p><p class="muted">低于目标 80%</p></div>
+          </div>
+        </div>
+
+        <div class="split">
+          <div class="panel">
+            <div class="panel-title">
+              <h2>预测 / 计划 / 落地情况</h2>
+              <button class="text" data-action="explain-chart">查看偏差说明</button>
+            </div>
+            <div class="bar">
+              <div class="bar-group"><i style="height:62%"></i><i style="height:56%"></i><i style="height:49%"></i><b>第1周</b></div>
+              <div class="bar-group"><i style="height:90%"></i><i style="height:74%"></i><i style="height:58%"></i><b>第2周</b></div>
+              <div class="bar-group"><i style="height:63%"></i><i style="height:55%"></i><i style="height:47%"></i><b>第3周</b></div>
+              <div class="bar-group"><i style="height:91%"></i><i style="height:77%"></i><i style="height:61%"></i><b>第4周</b></div>
+              <div class="bar-group"><i style="height:89%"></i><i style="height:72%"></i><i style="height:60%"></i><b>第5周</b></div>
+              <div class="bar-group"><i style="height:57%"></i><i style="height:50%"></i><i style="height:39%"></i><b>第6周</b></div>
+              <div class="bar-group"><i style="height:91%"></i><i style="height:76%"></i><i style="height:62%"></i><b>第7周</b></div>
+              <div class="bar-group"><i style="height:78%"></i><i style="height:68%"></i><i style="height:55%"></i><b>第8周</b></div>
+            </div>
+            <p class="muted">深色为落地，浅色为计划，灰色为预测。点击偏差说明可查看导致偏差的物料、人员、设备原因。</p>
+          </div>
+          <div class="panel">
+            <div class="panel-title">
+              <h2>经营健康度拆解</h2>
+              <button class="text" data-action="health-detail">查看全部指标</button>
+            </div>
+            <div class="mini-bars">
+              <div class="mini-row"><span>材料成本</span><div class="mini-track"><span style="width:82%"></span></div><b>偏高</b></div>
+              <div class="mini-row"><span>人工效率</span><div class="mini-track"><span style="width:64%"></span></div><b>中</b></div>
+              <div class="mini-row"><span>能耗效率</span><div class="mini-track"><span style="width:58%"></span></div><b>偏低</b></div>
+              <div class="mini-row"><span>库存周转</span><div class="mini-track"><span style="width:45%"></span></div><b>风险</b></div>
+              <div class="mini-row"><span>质量损失</span><div class="mini-track"><span style="width:68%"></span></div><b>关注</b></div>
+              <div class="mini-row"><span>设备稼动</span><div class="mini-track"><span style="width:76%"></span></div><b>中</b></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid cols-4">
+          <div class="card clickable" data-action="material-risk"><strong>原材料风险</strong><div class="metric">4</div><p>M1、R6、P3、B2 需要关注</p></div>
+          <div class="card clickable" data-action="labor-risk"><strong>人工浪费</strong><div class="metric">18h</div><p>夜班低负载工时</p></div>
+          <div class="card clickable" data-action="quality-risk"><strong>品控损失</strong><div class="metric">4.2万</div><p>C 工序返工损失</p></div>
+          <div class="card clickable" data-action="asset-risk"><strong>设备资产占用</strong><div class="metric">2台</div><p>低稼动设备待调整</p></div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-title">
+            <h2>决策反馈</h2>
+            <div class="tabs" style="margin:0">
+              <button data-filter="all" class="filterBtn active">全部</button>
+              <button data-filter="cost" class="filterBtn">成本</button>
+              <button data-filter="stock" class="filterBtn">库存</button>
+              <button data-filter="schedule" class="filterBtn">排产</button>
+              <button data-filter="energy" class="filterBtn">能耗</button>
+            </div>
+          </div>
+          <table>
+            <thead><tr><th>建议事项</th><th>预计收益</th><th>责任方</th><th>状态</th><th>回算口径</th><th>操作</th></tr></thead>
+            <tbody id="decisionRows"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="page" id="cost">
+        <div class="panel">
+          <div class="panel-title">
+            <div>
+              <h1>单品成本分析</h1>
+              <p>从财务视角出发，围绕单品全链路制造成本，依次呈现核心指标卡、五大成本板块拆解、异常浪费点明细及可落地的降本建议方案，帮助管理层快速定位成本偏差来源并做出决策。</p>
+            </div>
+            <button class="primary" data-action="create-cost-plan">生成降本方案</button>
+          </div>
+          <div class="grid cols-4">
+            <div class="card"><span class="tag risk">成本异常</span><div class="metric">125.8</div><p>A 产品单位成本，元/件</p></div>
+            <div class="card"><span class="tag warn">目标</span><div class="metric">116.3</div><p>目标单位成本，元/件</p></div>
+            <div class="card"><span class="tag risk">偏差</span><div class="metric">+8.2%</div><p>本月超预算比例</p></div>
+            <div class="card"><span class="tag ok">机会</span><div class="metric">17.1万</div><p>可识别月度降本空间</p></div>
+          </div>
+        </div>
+
+        <div class="split">
+          <div class="panel">
+            <div class="panel-title">
+              <h2>五大成本板块拆解</h2>
+              <button class="text" data-action="open-calc">计算口径</button>
+            </div>
+            <div class="grid cols-5">
+              <div class="card clickable" data-action="material-cost"><strong>原材料</strong><div class="metric">45%</div><p>M1 钢板贡献最大</p></div>
+              <div class="card clickable" data-action="labor-cost"><strong>人工</strong><div class="metric">18%</div><p>夜班低负载</p></div>
+              <div class="card clickable" data-action="energy-cost"><strong>能耗</strong><div class="metric">16%</div><p>峰时用电偏高</p></div>
+              <div class="card clickable" data-action="quality-cost"><strong>品控</strong><div class="metric">9%</div><p>C 工序返工</p></div>
+              <div class="card clickable" data-action="asset-cost"><strong>设备资产</strong><div class="metric">12%</div><p>折旧分摊偏高</p></div>
+            </div>
+            <div class="logic-box" style="margin-top:12px;">
+              <strong>成本定位结论</strong>
+              <p>A 产品成本偏差并非单一因素造成，主要由“高价原材料 + 夜班低负载 + 返工损失 + 峰时用电”共同叠加。建议先处理原材料采购和排产班次，两项合计可覆盖约 70% 的降本空间。</p>
+            </div>
+          </div>
+          <div class="panel">
+            <h2>成本贡献排行</h2>
+            <div class="mini-bars">
+              <div class="mini-row"><span>M1 钢板</span><div class="mini-track"><span style="width:92%"></span></div><b>4.8万</b></div>
+              <div class="mini-row"><span>夜班人工</span><div class="mini-track"><span style="width:74%"></span></div><b>2.1万</b></div>
+              <div class="mini-row"><span>峰时电费</span><div class="mini-track"><span style="width:68%"></span></div><b>1.9万</b></div>
+              <div class="mini-row"><span>C 工序返工</span><div class="mini-track"><span style="width:61%"></span></div><b>1.6万</b></div>
+              <div class="mini-row"><span>设备折旧</span><div class="mini-track"><span style="width:44%"></span></div><b>0.9万</b></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-title">
+            <h2>异常明细与推荐方案</h2>
+            <div class="tabs" style="margin:0">
+              <button class="cost-tab active" data-cost-tab="all">全部</button>
+              <button class="cost-tab" data-cost-tab="material">原材料</button>
+              <button class="cost-tab" data-cost-tab="labor">人工</button>
+              <button class="cost-tab" data-cost-tab="energy">能耗</button>
+              <button class="cost-tab" data-cost-tab="quality">品控</button>
+            </div>
+          </div>
+          <table>
+            <thead><tr><th>异常项</th><th>影响金额</th><th>原因解释</th><th>建议动作</th><th>操作</th></tr></thead>
+            <tbody id="costRows"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="page" id="inventory">
+        <div class="panel">
+          <div class="panel-title">
+            <div>
+              <h1>库存决策</h1>
+              <p>将缺货、积压、采购提前期、库存资金占用和生产需求联动，形成可解释的补货与降库存建议。</p>
+            </div>
+            <button class="primary" data-action="inventory-sim">运行库存模拟</button>
+          </div>
+          <div class="grid cols-4">
+            <div class="card"><span class="tag warn">资金</span><div class="metric">312万</div><p>原材料库存资金占用</p></div>
+            <div class="card"><span class="tag risk">缺货</span><div class="metric">4项</div><p>未来 7 天缺货风险</p></div>
+            <div class="card"><span class="tag warn">积压</span><div class="metric">6项</div><p>周转超过 45 天</p></div>
+            <div class="card"><span class="tag ok">机会</span><div class="metric">28万</div><p>可释放现金</p></div>
+          </div>
+        </div>
+
+        <div class="split">
+          <div class="panel">
+            <div class="panel-title">
+              <h2>库存风险列表</h2>
+              <div class="tabs" style="margin:0">
+                <button class="inv-tab active" data-inv="risk">综合风险</button>
+                <button class="inv-tab" data-inv="shortage">缺货预警</button>
+                <button class="inv-tab" data-inv="overstock">积压物料</button>
+                <button class="inv-tab" data-inv="purchase">采购建议</button>
+              </div>
+            </div>
+            <table>
+              <thead><tr><th>物料</th><th>库存状态</th><th>可用天数</th><th>关联生产</th><th>建议</th><th>操作</th></tr></thead>
+              <tbody id="inventoryRows"></tbody>
+            </table>
+          </div>
+          <div class="panel">
+            <h2>库存策略模拟器</h2>
+            <div class="form-row"><label>安全库存</label><input id="safeStock" value="7 天" /></div>
+            <div class="form-row"><label>采购提前期</label><input id="leadTime" value="3 天" /></div>
+            <div class="form-row"><label>资金上限</label><input id="cashLimit" value="不超过 220 万" /></div>
+            <button class="primary" data-action="make-purchase-plan">生成采购 / 降库存建议</button>
+            <div class="logic-box" style="margin-top:12px;">
+              <strong>计算逻辑</strong>
+              <p>建议采购量 = 未来 N 天生产需求 + 安全库存 - 可用库存 - 在途库存。若物料周转天数超过阈值，则优先判断是否可替代消耗或暂停采购。</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid cols-3">
+          <div class="panel">
+            <div class="panel-title"><h2>库存周转分析</h2></div>
+            <div class="kpi-line"><span>整体周转天数</span><strong>32 天</strong><span class="tag warn">偏高</span></div>
+            <div class="kpi-line"><span>原材料</span><strong>28 天</strong></div>
+            <div class="kpi-line"><span>在制品</span><strong>5 天</strong></div>
+            <div class="kpi-line"><span>成品</span><strong>9 天</strong></div>
+            <div class="kpi-line"><span>目标周转</span><strong>25 天</strong></div>
+            <p class="muted" style="margin-top:8px">原材料周转天数高于目标，主要受 M7 螺母和B2 油漆积压影响。在制品周转健康，成品库存在可控范围。</p>
+          </div>
+          <div class="panel">
+            <div class="panel-title"><h2>ABC 分类概览</h2></div>
+            <div class="kpi-line"><span>A 类（高价值）</span><strong>12 项</strong><span class="tag risk">资金占比 68%</span></div>
+            <div class="kpi-line"><span>B 类（中价值）</span><strong>25 项</strong><span class="tag warn">资金占比 22%</span></div>
+            <div class="kpi-line"><span>C 类（低价值）</span><strong>48 项</strong><span class="tag ok">资金占比 10%</span></div>
+            <p class="muted" style="margin-top:8px">A 类物料建议采用实时监控 + 自动补货策略；C 类物料可采用定期批量采购，降低采购频次和管理成本。</p>
+            <button class="text" data-action="abc-detail" style="margin-top:6px">查看完整 ABC 清单</button>
+          </div>
+          <div class="panel">
+            <div class="panel-title"><h2>供应商交付表现</h2></div>
+            <table style="font-size:13px">
+              <thead><tr><th>供应商</th><th>准时率</th><th>质量</th><th>趋势</th></tr></thead>
+              <tbody>
+                <tr><td>鑫达钢材</td><td><span class="tag ok">96%</span></td><td>良</td><td>稳定</td></tr>
+                <tr><td>华通五金</td><td><span class="tag warn">82%</span></td><td>良</td><td>下降</td></tr>
+                <tr><td>瑞丰化工</td><td><span class="tag risk">71%</span></td><td>中</td><td>波动</td></tr>
+                <tr><td>恒达包装</td><td><span class="tag ok">93%</span></td><td>优</td><td>稳定</td></tr>
+              </tbody>
+            </table>
+            <button class="text" data-action="supplier-detail" style="margin-top:6px">查看供应商评分明细</button>
+          </div>
+        </div>
+
+        <div class="split">
+          <div class="panel">
+            <div class="panel-title"><h2>物料价格波动追踪</h2><button class="text" data-action="price-trend">查看全部物料</button></div>
+            <table>
+              <thead><tr><th>物料</th><th>当前单价</th><th>上月单价</th><th>波动</th><th>影响月成本</th><th>建议</th></tr></thead>
+              <tbody>
+                <tr><td>M1 钢板</td><td>42.5 元/kg</td><td>39.8 元/kg</td><td><span class="tag risk">+6.8%</span></td><td>+4.8 万</td><td><button class="text" data-action="alt-supplier">查看替代供应商</button></td></tr>
+                <tr><td>R6 胶料</td><td>18.2 元/kg</td><td>19.1 元/kg</td><td><span class="tag ok">-4.7%</span></td><td>-1.2 万</td><td>可适当增加储备</td></tr>
+                <tr><td>B2 油漆</td><td>135 元/桶</td><td>128 元/桶</td><td><span class="tag risk">+5.5%</span></td><td>+0.84 万</td><td>锁定长协价</td></tr>
+                <tr><td>P3 包材</td><td>2.1 元/件</td><td>2.1 元/件</td><td>持平</td><td>—</td><td>—</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="panel">
+            <div class="panel-title"><h2>库存健康度评分</h2></div>
+            <div class="grid cols-2">
+              <div class="card" style="text-align:center"><div class="metric" style="color:#b45309">72</div><p>综合健康分（满分 100）</p></div>
+              <div class="card">
+                <div class="kpi-line"><span>缺货风险</span><strong style="color:#dc2626">低</strong></div>
+                <div class="kpi-line"><span>积压风险</span><strong style="color:#d97706">中</strong></div>
+                <div class="kpi-line"><span>资金效率</span><strong style="color:#d97706">中</strong></div>
+                <div class="kpi-line"><span>供应商稳定性</span><strong style="color:#16a34a">高</strong></div>
+              </div>
+            </div>
+            <div class="logic-box" style="margin-top:12px">
+              <strong>评分口径</strong>
+              <p>综合健康分 = 缺货风险权重(30%) + 积压风险权重(25%) + 资金效率权重(25%) + 供应商稳定性权重(20%)。各项子分由对应指标与目标阈值的偏离程度计算得出。</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="page" id="schedule">
+        <div class="panel">
+          <div class="panel-title">
+            <div>
+              <h1>智能排产</h1>
+              <p>用数据替代老员工经验，把订单交期、物料可用性、人员技能、设备产能和能耗成本放入同一套排产判断。</p>
+            </div>
+            <button class="primary" data-action="schedule-plan">生成排产方案</button>
+          </div>
+          <div class="grid cols-5">
+            <div class="card"><strong>待排订单</strong><div class="metric">28</div><p>本周新增</p></div>
+            <div class="card"><strong>瓶颈产线</strong><div class="metric">2</div><p>焊接、喷涂</p></div>
+            <div class="card"><strong>缺口工种</strong><div class="metric">3</div><p>焊工、质检、叉车</p></div>
+            <div class="card"><strong>物料风险</strong><div class="metric">4</div><p>M1 钢板优先校验</p></div>
+            <div class="card"><strong>可降成本</strong><div class="metric">9.8万</div><p>智能方案测算</p></div>
+          </div>
+        </div>
+
+        <div class="split">
+          <div class="panel">
+            <div class="panel-title"><h2>一周排产看板</h2><button class="text" data-action="schedule-logic">排产约束</button></div>
+            <div class="timeline">
+              <div class="day"><strong>周一</strong><div class="job">A 产品 / 1线</div><div class="job ok">B 产品 / 2线</div></div>
+              <div class="day"><strong>周二</strong><div class="job warn">M1 校验</div><div class="job">A 产品 / 夜班</div></div>
+              <div class="day"><strong>周三</strong><div class="job">C 产品 / 3线</div><div class="job ok">设备保养</div></div>
+              <div class="day"><strong>周四</strong><div class="job">A 产品 / 谷时</div><div class="job">B 产品 / 2线</div></div>
+              <div class="day"><strong>周五</strong><div class="job warn">喷涂瓶颈</div><div class="job">C 产品 / 3线</div></div>
+              <div class="day"><strong>周六</strong><div class="job ok">预防检修</div></div>
+              <div class="day"><strong>周日</strong><div class="job">缓冲产能</div></div>
+            </div>
+          </div>
+          <div class="panel">
+            <h2>方案对比</h2>
+            <table>
+              <thead><tr><th>方案</th><th>成本</th><th>交付</th><th>人力</th><th>能耗</th><th>操作</th></tr></thead>
+              <tbody>
+                <tr><td>经验排产</td><td>125 万</td><td><span class="tag warn">中风险</span></td><td>高</td><td>高</td><td><button disabled>当前</button></td></tr>
+                <tr><td>智能均衡方案</td><td>118.5 万</td><td><span class="tag ok">低风险</span></td><td>中</td><td>中</td><td><button class="primary" data-action="choose-schedule">选用</button></td></tr>
+                <tr><td>最小能耗方案</td><td>120.2 万</td><td><span class="tag risk">高风险</span></td><td>中</td><td>低</td><td><button data-action="energy-first">查看</button></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <section class="page" id="energy">
+        <div class="panel">
+          <div class="panel-title">
+            <div>
+              <h1>能耗优化</h1>
+              <p>从单位能耗、峰谷电价、设备空转和产线负载判断能源浪费，并将节能建议联动到排产。</p>
+            </div>
+            <button class="primary" data-action="energy-plan">生成节能建议</button>
+          </div>
+          <div class="grid cols-4">
+            <div class="card"><span class="tag warn">单位能耗</span><div class="metric">58/G</div><p>较上月 +6.8%</p></div>
+            <div class="card"><span class="tag risk">峰时占比</span><div class="metric">42%</div><p>目标 ≤ 35%</p></div>
+            <div class="card"><span class="tag warn">空转</span><div class="metric">31h</div><p>本周设备空转</p></div>
+            <div class="card"><span class="tag ok">节省空间</span><div class="metric">6.5万</div><p>月度电费</p></div>
+          </div>
+        </div>
+
+        <div class="split-even">
+          <div class="panel">
+            <h2>分时能耗观察</h2>
+            <div class="mini-bars">
+              <div class="mini-row"><span>谷时 0-8</span><div class="mini-track"><span style="width:44%"></span></div><b>低</b></div>
+              <div class="mini-row"><span>平时 8-17</span><div class="mini-track"><span style="width:72%"></span></div><b>中</b></div>
+              <div class="mini-row"><span>峰时 17-22</span><div class="mini-track"><span style="width:92%"></span></div><b>高</b></div>
+              <div class="mini-row"><span>夜间 22-24</span><div class="mini-track"><span style="width:68%"></span></div><b>偏高</b></div>
+            </div>
+          </div>
+          <div class="panel">
+            <h2>节能建议</h2>
+            <table>
+              <thead><tr><th>建议</th><th>收益</th><th>影响</th><th>操作</th></tr></thead>
+              <tbody>
+                <tr><td>非紧急订单转谷时生产</td><td>6.5 万/月</td><td>交付无影响</td><td><button class="primary" data-action="approve-energy">提交审批</button></td></tr>
+                <tr><td>合并低负载夜间批次</td><td>12h/周</td><td>需车间确认</td><td><button data-action="assign-workshop">转确认</button></td></tr>
+                <tr><td>高能耗设备避开峰时</td><td>2.8 万/月</td><td>需排产联动</td><td><button data-jump="schedule">去排产</button></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <section class="page" id="review">
+        <div class="panel">
+          <div class="panel-title">
+            <div>
+              <h1>建议落地与回算</h1>
+              <p>把 AI 建议从“看见”推进到“确认、审批、试运行、收益回算”，保证每条建议可追溯。</p>
+            </div>
+            <button data-action="export-review">导出决策记录</button>
+          </div>
+          <div class="stepper">
+            <div class="step done">生成建议</div>
+            <div class="step done">责任方确认</div>
+            <div class="step current">领导审批</div>
+            <div class="step">试运行</div>
+            <div class="step">收益回算</div>
+          </div>
+        </div>
+
+        <div class="grid cols-4">
+          <div class="card"><strong>待确认</strong><div class="metric">5</div><p>责任方未处理</p></div>
+          <div class="card"><strong>待审批</strong><div class="metric">3</div><p>管理层待决策</p></div>
+          <div class="card"><strong>试运行</strong><div class="metric">4</div><p>需观察收益</p></div>
+          <div class="card"><strong>已回算</strong><div class="metric">12</div><p>累计节省 46 万</p></div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-title">
+            <h2>建议台账</h2>
+            <div class="tabs" style="margin:0">
+              <button class="active">全部</button>
+              <button>待审批</button>
+              <button>试运行</button>
+              <button>已完成</button>
+            </div>
+          </div>
+          <table>
+            <thead><tr><th>建议</th><th>来源</th><th>责任方</th><th>预计收益</th><th>状态</th><th>操作</th></tr></thead>
+            <tbody>
+              <tr><td>A 产品线转夜班生产</td><td>排产模型</td><td>生产计划部</td><td>9.8 万/月</td><td><span class="tag warn">待审批</span></td><td><button class="primary" data-action="approve">审批</button> <button data-action="reject">驳回</button></td></tr>
+              <tr><td>M1 钢板冻结采购</td><td>库存规则</td><td>仓储部</td><td>释放现金 28 万</td><td><span class="tag warn">待确认</span></td><td><button data-action="assign-workshop">催办</button></td></tr>
+              <tr><td>夜班低负载合并</td><td>Agent 识别</td><td>车间主管</td><td>2.1 万/月</td><td><span class="tag ok">试运行</span></td><td><button data-action="open-review-calc">查看回算</button></td></tr>
+              <tr><td>C 工序首检提升</td><td>质量异常</td><td>质检部</td><td>4.2 万/月</td><td><span class="tag blue">已完成</span></td><td><button data-action="open-review-calc">查看回算</button></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div class="drawer-mask" id="drawerMask">
+    <aside class="drawer">
+      <div class="panel-title">
+        <h2 id="drawerTitle">详情</h2>
+        <button id="closeDrawer">关闭</button>
+      </div>
+      <div id="drawerBody"></div>
+    </aside>
+  </div>
+
+  <div class="modal" id="modal">
+    <h2 id="modalTitle">操作确认</h2>
+    <div id="modalBody"></div>
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:16px;">
+      <button id="cancelModal">取消</button>
+      <button class="primary" id="confirmModal">确认</button>
+    </div>
+  </div>
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const decisions = [
+      { type: 'cost', name: 'A 产品线转夜班生产', benefit: '9.8 万/月', owner: '生产计划部', status: '待审批', calc: '峰谷电价差 × 可转移工时 × 设备功率 - 夜班人工增量' },
+      { type: 'stock', name: 'M1 钢板冻结采购', benefit: '释放现金 28 万', owner: '仓储部', status: '待确认', calc: '可冻结采购量 × 最近采购单价 - 缺货风险成本' },
+      { type: 'schedule', name: 'S-08 周末预防检修', benefit: '减少停机损失 6.5 万', owner: '设备管理部', status: '待派单', calc: '异常停机小时 × 产线小时损失' },
+      { type: 'cost', name: 'C 工序首检频次提升', benefit: '减少返工 4.2 万/月', owner: '质检部', status: '试运行中', calc: '返工下降率 × 单件返工成本 × 产量' },
+      { type: 'energy', name: '非紧急订单转谷时生产', benefit: '减少电费 6.5 万/月', owner: '生产计划部', status: '待审批', calc: '峰谷电价差 × 可转移产量 × 单位能耗' }
+    ];
+
+    const costData = [
+      { tab: 'material', name: 'M1 钢板采购价高于基准', impact: '+4.8 万/月', reason: '近 30 天采购均价高于合同基准 6.2%，且采购批量分散。', action: '合并采购批次，切换候选供应商报价。' },
+      { tab: 'labor', name: '夜班低负载导致人工浪费', impact: '+2.1 万/月', reason: '夜班 2 条产线负载低于 55%，仍按满班配置人员。', action: '将低负载工序合并到同一班次。' },
+      { tab: 'energy', name: '峰时生产占比偏高', impact: '+1.9 万/月', reason: 'A 产品高能耗工序集中在 17:00-22:00。', action: '转移非紧急订单到谷时生产。' },
+      { tab: 'quality', name: 'C 工序返工率上升', impact: '+1.6 万/月', reason: '返工主要来自首件检验不足和设备参数波动。', action: '增加首件检验抽样并记录异常设备。' },
+      { tab: 'asset', name: '低稼动设备折旧分摊偏高', impact: '+0.9 万/月', reason: '2 台设备稼动率低但仍参与固定折旧分摊。', action: '调整设备分摊口径，评估闲置设备调拨。' }
+    ];
+
+    const inventoryData = {
+      risk: [
+        ['M1 钢板', '缺货 + 高价', '2 天', 'A 产品、B 产品', '加急采购 600 件，同时冻结高价批次'],
+        ['R6 胶料', '供应延迟', '3 天', 'C 产品', '联系供应商确认到货，准备替代料'],
+        ['M7 螺母', '资金积压', '58 天', '低频维修件', '暂停采购 2 周，优先旧批次消耗']
+      ],
+      shortage: [
+        ['M1 钢板', '高风险', '2 天', 'A 产品、B 产品', '立即补货并切换安全库存阈值'],
+        ['P3 包材', '中风险', '5 天', '出货包装', '提前 2 天下单，降低断供概率']
+      ],
+      overstock: [
+        ['M7 螺母', '积压', '58 天', '维修备件', '暂停采购并设置呆滞预警'],
+        ['B2 油漆', '临期', '44 天', '喷涂工序', '联动排产优先消耗']
+      ],
+      purchase: [
+        ['M1 钢板', '建议采购', '补 600 件', 'A 产品', '加急采购，保留 7 天安全库存'],
+        ['M7 螺母', '建议冻结', '停 14 天', '维修备件', '释放现金约 12 万']
+      ]
+    };
+
+    function switchPage(pageId) {
+      document.querySelectorAll('.page').forEach(p => p.classList.toggle('active', p.id === pageId));
+      document.querySelectorAll('#topNav button').forEach(b => b.classList.toggle('active', b.dataset.page === pageId));
+      document.querySelector('main').scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function showToast(text) {
+      const toast = document.getElementById('toast');
+      toast.textContent = text;
+      toast.classList.add('show');
+      setTimeout(() => toast.classList.remove('show'), 2200);
+    }
+
+    function openDrawer(title, html) {
+      document.getElementById('drawerTitle').textContent = title;
+      document.getElementById('drawerBody').innerHTML = html;
+      document.getElementById('drawerMask').classList.add('show');
+    }
+
+    function openModal(title, html, confirmText = '确认') {
+      document.getElementById('modalTitle').textContent = title;
+      document.getElementById('modalBody').innerHTML = html;
+      document.getElementById('confirmModal').textContent = confirmText;
+      document.getElementById('modal').classList.add('show');
+    }
+
+    function renderDecisions(filter = 'all') {
+      document.getElementById('decisionRows').innerHTML = decisions
+        .filter(item => filter === 'all' || item.type === filter)
+        .map((item, index) => `
+          <tr>
+            <td>${item.name}</td>
+            <td>${item.benefit}</td>
+            <td>${item.owner}</td>
+            <td><span class="tag ${item.status.includes('审批') ? 'warn' : item.status.includes('运行') ? 'ok' : 'gray'}">${item.status}</span></td>
+            <td>${item.calc}</td>
+            <td><button class="text" data-open-detail="${index}">查看</button><button class="text" data-calc="${index}">计算逻辑</button>${item.status === '待审批' ? '<button class="text" data-action="approve">审批</button>' : ''}</td>
+          </tr>
+        `).join('');
+    }
+
+    function renderCost(tab = 'all') {
+      document.getElementById('costRows').innerHTML = costData
+        .filter(item => tab === 'all' || item.tab === tab)
+        .map(item => `
+          <tr>
+            <td>${item.name}</td>
+            <td>${item.impact}</td>
+            <td>${item.reason}</td>
+            <td>${item.action}</td>
+            <td><button class="text" data-action="open-calc">计算逻辑</button><button class="text" data-action="create-cost-plan">生成方案</button></td>
+          </tr>
+        `).join('');
+    }
+
+    function renderInventory(tab = 'risk') {
+      document.getElementById('inventoryRows').innerHTML = inventoryData[tab].map(row => `
+        <tr>
+          <td>${row[0]}</td>
+          <td><span class="tag ${row[1].includes('缺货') || row[1].includes('高') ? 'risk' : row[1].includes('积压') || row[1].includes('冻结') ? 'warn' : 'blue'}">${row[1]}</span></td>
+          <td>${row[2]}</td>
+          <td>${row[3]}</td>
+          <td>${row[4]}</td>
+          <td><button class="text" data-action="make-purchase-plan">生成建议</button></td>
+        </tr>
+      `).join('');
+    }
+
+    function detailHtml(item) {
+      return `
+        <div class="grid cols-2">
+          <div class="card"><strong>建议事项</strong><p>${item.name}</p></div>
+          <div class="card"><strong>预计收益</strong><p>${item.benefit}</p></div>
+          <div class="card"><strong>责任方</strong><p>${item.owner}</p></div>
+          <div class="card"><strong>当前状态</strong><p>${item.status}</p></div>
+        </div>
+        <h3>触发原因</h3>
+        <p>系统检测到相关指标连续偏离目标阈值，并对成本、交付、库存或能耗产生可量化影响。</p>
+        <h3>基础计算逻辑</h3>
+        <div class="logic-box">${item.calc}</div>
+        <h3>落地流程</h3>
+        <div class="stepper">
+          <div class="step done">生成建议</div>
+          <div class="step done">责任方确认</div>
+          <div class="step current">${item.status}</div>
+          <div class="step">试运行</div>
+          <div class="step">收益回算</div>
+        </div>
+      `;
+    }
+
+    const actionMap = {
+      'switch-role': ['切换角色', '可切换管理层、财务、生产计划、仓储、车间主管视角。不同角色看到的指标、建议和审批权限不同。', '知道了'],
+      'dashboard-settings': ['指标配置', '可配置驾驶舱展示哪些指标、阈值、数据截止时间和负责人。当前原型展示成本、库存、人效、能耗、质量、设备、交付七类。', '关闭'],
+      'generate-daily': ['今日经营简报', '本月降本目标达成率 80%，库存资金占比 25%，A 产品成本偏高，M1 钢板存在缺货风险，建议优先审批“转谷时生产”和“冻结高价采购”。', '生成简报'],
+      'explain-chart': ['偏差说明', '第 4 周和第 7 周计划落地偏差较大，主要由 M1 钢板延迟、喷涂产线瓶颈、夜班人员不足造成。', '关闭'],
+      'health-detail': ['全部经营指标', '指标分为成本、库存、人工、能耗、质量、设备、交付七类。真实系统中可下钻到工厂、车间、产线、单品和订单。', '关闭'],
+      'material-risk': ['原材料风险', 'M1 钢板缺货与采购价偏高同时出现，建议拆分为“加急保供”和“冻结高价采购”两条建议。', '关闭'],
+      'labor-risk': ['人工浪费', '夜班低负载工时约 18h，主要集中在喷涂后段和包装工序。建议合并低负载批次。', '关闭'],
+      'quality-risk': ['质量损失', 'C 工序返工损失约 4.2 万/月，建议提高首件检验频次并关联设备参数。', '关闭'],
+      'asset-risk': ['设备资产占用', '2 台低稼动设备仍参与折旧分摊，建议评估调拨、停用或调整分摊口径。', '关闭'],
+      'device-detail': ['设备效率', 'OEE 为 76%，低于目标 80%。主要损失来自计划外停机和换线等待。', '关闭'],
+      'quality-detail': ['质量明细', '返工主要集中在 C 工序，原因包括首检覆盖不足、设备温度波动和班组操作差异。', '关闭'],
+      'create-cost-plan': ['降本方案', '推荐组合方案：合并 M1 钢板采购批次、夜班低负载工序合并、A 产品高能耗工序转谷时、C 工序增加首检。预计月度降本 17.1 万。', '提交审批'],
+      'open-calc': ['成本计算逻辑', '单品单位成本 = 原材料 + 直接人工 + 能耗 + 品控损失 + 设备折旧分摊。异常贡献 = 本月实际成本 - 目标成本，并按成本板块归因。', '关闭'],
+      'material-cost': ['原材料成本', 'M1 钢板占 A 产品单位成本 31%，本月采购均价高于合同基准 6.2%。', '关闭'],
+      'labor-cost': ['人工成本', '夜班低负载导致单位人工成本升高，建议合并低负载工序并调整班次。', '关闭'],
+      'energy-cost': ['能耗成本', 'A 产品高能耗工序集中在峰时，转移到谷时可减少 1.9 万/月。', '关闭'],
+      'quality-cost': ['品控成本', '返工损失主要来自 C 工序，增加首检可降低重复返工。', '关闭'],
+      'asset-cost': ['设备资产成本', '低稼动设备折旧分摊偏高，建议重新评估设备使用和分摊规则。', '关闭'],
+      'inventory-sim': ['库存模拟结果', '按 7 天安全库存和 3 天采购提前期测算，M1 钢板需补 600 件，M7 螺母可暂停采购 14 天，预计释放现金 28 万。', '采用建议'],
+      'make-purchase-plan': ['采购 / 降库存建议', '系统已生成建议：M1 钢板加急采购 600 件，M7 螺母暂停采购 2 周，B2 油漆联动排产优先消耗。', '提交责任方'],
+      'schedule-plan': ['智能排产方案', '推荐智能均衡方案：满足订单交期，同时将 A 产品高能耗工序转谷时，预计降低成本 9.8 万/月。', '查看方案'],
+      'choose-schedule': ['选用排产方案', '选用后进入责任方确认，生产计划部需确认人员、设备、物料可用性。', '确认选用'],
+      'energy-first': ['最小能耗方案', '该方案能耗最低，但交付风险较高，因此只建议在订单交期宽松时使用。', '关闭'],
+      'schedule-logic': ['排产约束明细', '排产顺序：交期必须满足 → 物料可用 → 设备产能 → 人员技能 → 能耗成本 → 换线成本。', '关闭'],
+      'energy-plan': ['节能建议', '建议将非紧急订单转谷时生产，合并低负载夜间批次，并将高能耗设备避开峰时。预计月度节省 6.5 万。', '生成建议'],
+      'approve-energy': ['提交审批', '节能建议将提交给生产计划部和设备管理部确认，确认后进入领导审批。', '提交'],
+      'assign-workshop': ['转责任方确认', '已模拟转给对应责任方。真实系统需记录处理时限、催办记录和确认意见。', '确认'],
+      'export-review': ['导出决策记录', '导出内容应包含建议来源、计算逻辑、审批记录、试运行结果和收益回算。', '导出'],
+      'approve': ['审批确认', '审批通过后建议进入试运行阶段，系统将在观察周期结束后自动回算收益。', '审批通过'],
+      'reject': ['驳回建议', '<div class="form-row" style="grid-template-columns:1fr;"><textarea placeholder="请输入驳回原因，用于优化规则和模型"></textarea></div>', '确认驳回'],
+      'open-review-calc': ['收益回算', '回算口径：执行后 30 天对比执行前 30 天，排除订单结构变化和原材料市场价格波动影响。', '关闭']
+    };
+
+    document.addEventListener('click', (e) => {
+      const pageBtn = e.target.closest('[data-page]');
+      if (pageBtn) switchPage(pageBtn.dataset.page);
+
+      const jumpBtn = e.target.closest('[data-jump]');
+      if (jumpBtn) switchPage(jumpBtn.dataset.jump);
+
+      const filterBtn = e.target.closest('[data-filter]');
+      if (filterBtn) {
+        document.querySelectorAll('.filterBtn').forEach(b => b.classList.remove('active'));
+        filterBtn.classList.add('active');
+        renderDecisions(filterBtn.dataset.filter);
+      }
+
+      const costTab = e.target.closest('.cost-tab');
+      if (costTab) {
+        document.querySelectorAll('.cost-tab').forEach(b => b.classList.remove('active'));
+        costTab.classList.add('active');
+        renderCost(costTab.dataset.costTab);
+      }
+
+      const invTab = e.target.closest('.inv-tab');
+      if (invTab) {
+        document.querySelectorAll('.inv-tab').forEach(b => b.classList.remove('active'));
+        invTab.classList.add('active');
+        renderInventory(invTab.dataset.inv);
+      }
+
+      const detailBtn = e.target.closest('[data-open-detail]');
+      if (detailBtn) {
+        const item = decisions[Number(detailBtn.dataset.openDetail)];
+        openDrawer('建议详情', detailHtml(item));
+      }
+
+      const calcBtn = e.target.closest('[data-calc]');
+      if (calcBtn) {
+        const item = decisions[Number(calcBtn.dataset.calc)];
+        openDrawer('计算逻辑', `<p><strong>${item.name}</strong></p><div class="logic-box">${item.calc}</div><p class="muted">所有建议都必须展示基础口径、输入字段、数据来源和回算方式。</p>`);
+      }
+
+      const quick = e.target.closest('[data-agent-quick]');
+      if (quick) sendAgent(quick.dataset.agentQuick);
+
+      const action = e.target.closest('[data-action]')?.dataset.action;
+      if (action && actionMap[action]) {
+        const config = actionMap[action];
+        openModal(config[0], `<p>${config[1]}</p>`, config[2]);
+      }
+    });
+
+    function sendAgent(text) {
+      const chat = document.getElementById('chatBox');
+      chat.insertAdjacentHTML('beforeend', `<div class="bubble user">${text}</div>`);
+      let answer = '已分析：该问题需要同时查看成本、库存、排产和能耗数据。建议先打开相关页面查看明细，再提交可解释建议。';
+      if (text.includes('成本')) answer = 'A 产品成本超预算主要来自 M1 钢板采购价、夜班低负载、峰时能耗和 C 工序返工。预计可降本 17.1 万/月。';
+      if (text.includes('补货') || text.includes('库存')) answer = 'M1 钢板建议加急采购 600 件；M7 螺母建议暂停采购 2 周；B2 油漆建议联动排产优先消耗。';
+      if (text.includes('排产')) answer = '智能均衡方案比经验排产低 6.5 万成本，同时保持低交付风险。约束顺序为交期、物料、设备、人员、能耗。';
+      chat.insertAdjacentHTML('beforeend', `<div class="bubble agent">${answer}</div>`);
+      chat.scrollTop = chat.scrollHeight;
+    }
+
+    document.getElementById('agentToggle').addEventListener('click', () => {
+      document.body.classList.toggle('agent-closed');
+      document.body.classList.toggle('agent-open');
+      document.getElementById('agentToggle').textContent = document.body.classList.contains('agent-closed') ? '展开' : '收起';
+    });
+    document.getElementById('askAgent').addEventListener('click', () => {
+      const input = document.getElementById('agentInput');
+      sendAgent(input.value.trim() || '解释当前经营异常');
+      input.value = '';
+    });
+    document.getElementById('closeDrawer').addEventListener('click', () => document.getElementById('drawerMask').classList.remove('show'));
+    document.getElementById('drawerMask').addEventListener('click', e => {
+      if (e.target.id === 'drawerMask') document.getElementById('drawerMask').classList.remove('show');
+    });
+    document.getElementById('cancelModal').addEventListener('click', () => document.getElementById('modal').classList.remove('show'));
+    document.getElementById('confirmModal').addEventListener('click', () => {
+      document.getElementById('modal').classList.remove('show');
+      showToast('操作已记录，流程进入下一步');
+    });
+
+    renderDecisions();
+    renderCost();
+    renderInventory();
+  </script>
+</body>
+</html>
